@@ -55,14 +55,108 @@ ex = np.array(
     dtype=np.float32,
 )
 ```
-## 4. Git / GitHub 작업 약속
-- **main 브랜치에는 동작이 확인된 코드만 합칩니다.
-- **각자 작업 브랜치(feat/env, feat/dqn, feat/vis 등)에서 작업합니다.
-- **커밋 메시지는 접두사를 붙여 짧고 명확하게 작성합니다.
-- 
-- **feat: 새 기능 추가
-- **fix: 버그 수정
-- **exp: 실험 조건/하이퍼파라미터 수정
-- **docs: 문서 및 주석 수정
+### ③ 환경 메서드 반환 규격 (`Gymnasium` 스타일)
+- `reset(seed=None, options=None)` → `(obs, info)` 반환
+- `step(action)` → `(obs, reward, terminated, truncated, info)` 반환
+  - `reward`: `float` 타입
+  - `terminated`: 90일(`SIMULATION_DAYS`) 도달 시 `True`, 그 외 `False`
+  - `truncated`: `False`
+  - `info`: 기록용 딕셔너리 (`day`, `weight`, `lean_mass`, `bmr`, `tdee`, `intake_kcal`, `action`, `reward` 포함 권장)
 
-## PR(Pull Request)을 올릴 때는 어떤 파일을 바꿨는지, 실행/테스트 여부를 간단히 적습니다.
+### ④ 실험 결과 로그 규격 (`results/*.csv`)
+결과 데이터는 **CSV 파일로 저장·전달**하는 것을 기본 규격으로 합니다. 팀원 A(`baseline_log.csv`)와 팀원 B(`rl_log.csv`)가 결과를 CSV로 저장하면, 팀원 C(`plot_results.py`)가 해당 CSV를 읽어 평가 지표 계산과 그래프 시각화에 활용합니다.
+
+- **저장 경로**: `config.BASELINE_LOG_PATH`, `config.RL_LOG_PATH` (`results/` 폴더 하위)
+- **인코딩 / 개행**: `encoding="utf-8"`, `newline=""`
+- **컬럼 순서 (`config.LOG_COLUMNS`)**:
+  1. `day` (`1` ~ `90`)
+  2. `weight` (`kg`)
+  3. `lean_mass` (`kg`)
+  4. `bmr` (`kcal/day`)
+  5. `tdee` (`kcal/day`)
+  6. `intake_kcal` (`kcal/day`)
+  7. `action` (`0` ~ `3`)
+  8. `reward` (`float`)
+
+---
+
+## 4. Git / GitHub 작업 약속
+
+1. `main` 브랜치에는 동작이 확인된 코드만 합칩니다.
+2. 각자 작업 브랜치(`feat/env`, `feat/dqn`, `feat/vis` 등)에서 작업합니다.
+3. 커밋 메시지는 접두사를 붙여 짧고 명확하게 작성합니다.
+   - `feat:` 새 기능 추가
+   - `fix:` 버그 수정
+   - `exp:` 실험 조건/하이퍼파라미터 수정
+   - `docs:` 문서 및 주석 수정
+4. PR(Pull Request)을 올릴 때는 어떤 파일을 바꿨는지, 실행/테스트 여부를 간단히 적습니다.
+
+---
+
+## 5. 코드 작성 예시 (규격 준수용)
+
+### ① 환경(`envs/diet_env.py`) 반환 예시
+```python
+import gymnasium as gym
+from gymnasium import spaces
+import numpy as np
+import config
+
+
+class DietEnv(gym.Env):
+    def __init__(self):
+        super().__init__()
+        self.action_space = spaces.Discrete(config.ACTION_DIM)
+        self.observation_space = spaces.Box(
+            low=-np.inf,
+            high=np.inf,
+            shape=(config.STATE_DIM,),
+            dtype=np.float32,
+        )
+
+    def _get_obs(self) -> np.ndarray:
+        return np.array(
+            [
+                self.weight,
+                self.lean_mass,
+                self.bmr,
+                self.avg_intake_7d,
+                float(self.remaining_days),
+            ],
+            dtype=np.float32,
+        )
+### ② 결과 로그(`results/*.csv`) 저장 및 읽기 예시
+
+```python
+import csv
+import config
+
+# 저장 예시 (팀원 A / 팀원 B)
+with open(config.BASELINE_LOG_PATH, mode="w", newline="", encoding="utf-8") as f:
+    writer = csv.writer(f)
+    writer.writerow(config.LOG_COLUMNS)
+    writer.writerow([
+        day,
+        weight,
+        lean_mass,
+        bmr,
+        tdee,
+        intake_kcal,
+        action,
+        reward,
+    ])
+
+# 읽기 예시 (팀원 C)
+with open(config.BASELINE_LOG_PATH, mode="r", newline="", encoding="utf-8") as f:
+    reader = csv.DictReader(f)
+    rows = list(reader)
+```
+---
+
+## 6. PR(합치기) 전 간단 체크리스트
+
+- [ ] `config.py`의 상수(`STATE_DIM`, `ACTION_DIM`, `SIMULATION_DAYS`, `LOG_COLUMNS`, 경로 상수 등)를 임포트해 사용했는가?
+- [ ] 상태 배열(`obs`)의 길이가 `5`이고 `dtype`이 `np.float32`인가?
+- [ ] 행동(`action`)이 `0`, `1`, `2`, `3` 중 하나인가?
+- [ ] 저장된 CSV 파일의 경로, 인코딩(`utf-8`), 컬럼 순서와 이름이 `config.LOG_COLUMNS`와 일치하는가?
+- [ ] 임시 테스트 코드나 불필요한 출력문(`print` 남발)이 남아 있지 않은가?
