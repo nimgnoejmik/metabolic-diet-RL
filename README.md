@@ -15,5 +15,28 @@
   - 일반 감량 식단
   - 유지 식단
   - 리피드(대사 회복) 식단
+  
+## 2. 설치 및 실행 방법
 
-### 나머지 부분은 어느정도 진행 후 정리를 위해 마저 작성 필요
+### 필수 패키지 설치
+터미널에서 아래 명령어로 필요한 라이브러리를 설치합니다.
+```bash
+pip install -r requirements.txt
+```
+
+### 실행 순서
+1. **고정 칼로리 식단(비교군) 실행**
+   ```bash
+   python experiments/run_baseline.py
+   ```
+2. **강화학습 에이전트 학습 및 실행**
+   ```bash
+   python experiments/run_rl.py
+   ```
+3. **비교 결과 그래프 생성**
+   ```bash
+   python experiments/plot_results.py
+   ```
+
+## 3. 실험 결과
+> 실험 진행 후 비교 그래프(`results/` 폴더 이미지) 및 평가 지표를 업데이트가 필요합니다.
