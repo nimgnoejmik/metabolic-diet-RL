@@ -1,36 +1,3 @@
-# MDP v0.1 구현 업데이트
-
-아래 기존 협업 문서와 충돌하는 경우 이 절의 규격을 우선합니다.
-
-- 실제 경로는 `env/diet_env.py`, `agents/diet_agent.py`이며 `.py` 구조를 유지합니다.
-- State는 `[weight, lean_mass, bmr, ema_intake, remaining_days]`인 float32 배열입니다.
-- EMA는 정확한 7일 평균이 아닙니다. 초기값은 초기 TDEE이며 매일 `EMA += (intake - EMA) / 7`입니다.
-- 초기 체중 80 kg, 제지방 60 kg, BMR 1666 kcal/day, PAL 1.4, TDEE 2332.4 kcal/day입니다.
-- 행동 섭취량은 초기 TDEE × `[0.7, 0.8, 1.0, 1.1]`로 에피소드 내 고정입니다.
-- 체지방 변화는 `0.9 * (intake - tdee) / 7700`, 제지방 변화는 `0.1 * (intake - tdee) / 1800`입니다.
-- 목표 적응량은 `clip(0.2 * max(0, 당일 시작 TDEE - 갱신된 EMA), 0, 250)`입니다.
-- 적응량은 목표까지의 차이에 증가 시 0.05, 회복 시 0.10을 곱해 갱신합니다.
-- 다음 BMR은 `370 + 21.6 * 새 제지방량 - 새 적응량`입니다.
-- 지방량과 적응량은 관측으로부터 복원 가능합니다. 별도의 숨은 식단 이력은 사용하지 않습니다.
-- 90일은 과제 자체의 종료이므로 `terminated=True`, `truncated=False`입니다.
-- 보상은 `(이전 지방량 - 새 지방량) / 0.1 - beta * (새 적응량 / 250)**2`이며 기본 beta=1입니다. DQN과 실행법은 README 6~8절을 참고합니다.
-- `info.tdee`는 당일 시작 소비량, 신체 상태는 당일 종료 값입니다. `next_tdee`는 다음 날 소비량입니다.
-- 기존 CSV 8열은 유지합니다. 추가 진단 값은 info에만 있으며 CSV 저장 시 LOG_COLUMNS로 선택해야 합니다.
-- 고정 비교군은 일반 감량 행동 1을 반복합니다(1865.92 kcal/day). 과거 -450 kcal 규격을 대체합니다.
-- `DietEnv(adaptation_enabled=False)`로 추가 적응만 끌 수 있습니다. 체성분 기반 BMR 변화는 유지됩니다.
-- 계수는 실험용 가정이며 모델 검증과 민감도 분석이 필요합니다. 기본 신체 조건은 고정입니다.
-- 결과 폴더는 저장소 기준 경로이며 config import만으로 생성하지 않습니다. 추후 저장 코드에서 생성합니다.
-
-저장소 루트에서 검증:
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-DQN 에이전트와 `experiments/run_rl.py` 학습·평가 루프를 구현했습니다. 실행별 결과 폴더에 CSV와 모델을 저장합니다. `plot_results.py`는 학습/정책 그래프를 생성합니다. `run_baseline.py`는 아직 빈 파일입니다.
-
----
-
 # HowToCode.md — 코드 작성 및 협업 규격서
 
 본 문서는 3인 팀(팀원 A, B, C)이 병렬로 개발하고 GitHub로 협업하기 위한 **공통 코드 작성 규칙과 데이터 입출력 규격**입니다. 충돌(`Merge Conflict`)과 연동 오류를 줄이기 위해 모든 코드는 아래 기준을 따릅니다.
