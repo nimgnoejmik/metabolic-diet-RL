@@ -1,4 +1,4 @@
-# agents/dqn_agent.py
+# agents/diet_agent.py
 import random
 from collections import deque
 import numpy as np
@@ -8,7 +8,7 @@ import torch.optim as optim
 
 
 class QNetwork(nn.Module):
-    """상태(state)를 입력받아 각 행동(action)의 기대 가치(Q-value)를 출력하는 신경망."""
+    """상태를 입력받아 행동별 가치를 출력하는 기본 신경망."""
 
     def __init__(self, state_dim: int, action_dim: int, hidden_dim: int = 64):
         super().__init__()
@@ -25,7 +25,7 @@ class QNetwork(nn.Module):
 
 
 class ReplayBuffer:
-    """과거 경험 (s, a, r, s', done)을 저장하고 무작위 샘플링하는 버퍼."""
+    """과거 경험을 저장하고 무작위로 꺼내는 버퍼."""
 
     def __init__(self, capacity: int = 10000):
         self.buffer = deque(maxlen=capacity)
@@ -55,8 +55,8 @@ class ReplayBuffer:
         return len(self.buffer)
 
 
-class DQNAgent:
-    """DQN 에이전트: 행동 선택 및 신경망 학습 관리."""
+class DietAgent:
+    """팀원 A 환경에 연결해 기초 학습을 진행하는 에이전트."""
 
     def __init__(
         self,
@@ -91,7 +91,6 @@ class DQNAgent:
         self.memory = ReplayBuffer(capacity=buffer_capacity)
 
     def select_action(self, state: np.ndarray, epsilon: float) -> int:
-        """Epsilon-greedy 방식으로 행동(0 ~ action_dim-1)을 선택."""
         if random.random() < epsilon:
             return random.randrange(self.action_dim)
 
@@ -113,7 +112,6 @@ class DQNAgent:
         self.memory.push(state, action, reward, next_state, done)
 
     def train_step(self):
-        """버퍼에 충분한 데이터가 쌓였을 때 미니배치 학습 1스텝 수행."""
         if len(self.memory) < self.batch_size:
             return None
 
@@ -127,10 +125,8 @@ class DQNAgent:
         next_states_t = torch.as_tensor(next_states, dtype=torch.float32, device=self.device)
         dones_t = torch.as_tensor(dones, dtype=torch.float32, device=self.device).unsqueeze(1)
 
-        # 현재 Q(s, a)
         current_q = self.q_net(states_t).gather(1, actions_t)
 
-        # 목표 Q = r + gamma * max_a' Q_target(s', a') * (1 - done)
         with torch.no_grad():
             max_next_q = self.target_net(next_states_t).max(dim=1, keepdim=True)[0]
             target_q = rewards_t + self.gamma * max_next_q * (1.0 - dones_t)
