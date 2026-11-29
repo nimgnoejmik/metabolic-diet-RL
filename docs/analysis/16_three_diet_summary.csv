@@ -1,0 +1,4 @@
+experiment,source_csv,final_weight_kg,weight_loss_kg,final_lean_mass_kg,lean_loss_kg,final_fat_mass_kg,fat_loss_kg,final_bmr_kcal_day,bmr_decrease_kcal_day,total_intake_kcal,total_reward,action_0_days,action_1_days,action_2_days,action_3_days
+Fixed diet,baseline_log.csv,74.542,5.458,58.242,1.758,16.301,3.699,1565.406,100.594,169416.0,32.768,,,,
+DQN (base),rl_base_lr1e-3_dec0.990.csv,71.51,8.49,57.27,2.73,14.24,5.76,1509.6,156.4,146943.0,47.306,90,0,0,0
+Double DQN,doubleDQN_log.csv,72.11,7.89,57.46,2.54,14.65,5.35,1530.5,135.5,150907.5,43.772,76,13,0,1
