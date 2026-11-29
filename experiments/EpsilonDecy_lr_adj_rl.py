@@ -1,4 +1,3 @@
-# experiments/run_rl.py
 import csv
 import os
 import sys
