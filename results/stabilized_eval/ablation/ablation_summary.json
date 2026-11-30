@@ -1,0 +1,42 @@
+{
+  "adapt_on": {
+    "days": 90,
+    "final_weight": 74.68,
+    "weight_loss": 5.319999999999993,
+    "final_lean_mass": 58.29,
+    "lean_loss": 1.7100000000000009,
+    "final_fat_mass": 16.390000000000008,
+    "fat_loss": 3.6099999999999923,
+    "final_bmr": 1547.5,
+    "bmr_change": -118.5,
+    "total_intake": 172364.80000000013,
+    "total_reward": 10.176,
+    "action_counts": [
+      47,
+      13,
+      24,
+      6
+    ],
+    "final_adaptation": 81.56
+  },
+  "adapt_off": {
+    "days": 90,
+    "final_weight": 69.91,
+    "weight_loss": 10.090000000000003,
+    "final_lean_mass": 56.75,
+    "lean_loss": 3.25,
+    "final_fat_mass": 13.159999999999997,
+    "fat_loss": 6.840000000000003,
+    "final_bmr": 1595.8,
+    "bmr_change": -70.20000000000005,
+    "total_intake": 146942.99999999994,
+    "total_reward": 68.36599999999997,
+    "action_counts": [
+      90,
+      0,
+      0,
+      0
+    ],
+    "final_adaptation": 0.0
+  }
+}
