@@ -1,0 +1,166 @@
+{
+  "beta_5": {
+    "baseline": {
+      "days": 90,
+      "final_weight": 74.54224976204381,
+      "weight_loss": 5.457750237956191,
+      "final_lean_mass": 58.24164532082585,
+      "lean_loss": 1.758354679174147,
+      "final_fat_mass": 16.300604441217956,
+      "fat_loss": 3.6993955587820437,
+      "final_bmr": 1565.4061490398342,
+      "bmr_change": -100.59385096016581,
+      "total_intake": 169415.9999999997,
+      "total_reward": 15.865703997371664,
+      "action_counts": [
+        0,
+        90,
+        0,
+        0
+      ],
+      "final_adaptation": 62.61
+    },
+    "base": {
+      "days": 90,
+      "final_weight": 71.86,
+      "weight_loss": 8.14,
+      "final_lean_mass": 57.38,
+      "lean_loss": 2.6199999999999974,
+      "final_fat_mass": 14.479999999999997,
+      "fat_loss": 5.520000000000003,
+      "final_bmr": 1518.0,
+      "bmr_change": -148.0,
+      "total_intake": 149741.7,
+      "total_reward": 10.847999999999997,
+      "action_counts": [
+        87,
+        0,
+        0,
+        3
+      ],
+      "final_adaptation": 91.41
+    },
+    "low_lr": {
+      "days": 90,
+      "final_weight": 71.51,
+      "weight_loss": 8.489999999999995,
+      "final_lean_mass": 57.27,
+      "lean_loss": 2.729999999999997,
+      "final_fat_mass": 14.240000000000002,
+      "fat_loss": 5.759999999999998,
+      "final_bmr": 1509.6,
+      "bmr_change": -156.4000000000001,
+      "total_intake": 146942.99999999994,
+      "total_reward": 6.436,
+      "action_counts": [
+        90,
+        0,
+        0,
+        0
+      ],
+      "final_adaptation": 97.43
+    },
+    "slow_dec": {
+      "days": 90,
+      "final_weight": 71.51,
+      "weight_loss": 8.489999999999995,
+      "final_lean_mass": 57.27,
+      "lean_loss": 2.729999999999997,
+      "final_fat_mass": 14.240000000000002,
+      "fat_loss": 5.759999999999998,
+      "final_bmr": 1509.6,
+      "bmr_change": -156.4000000000001,
+      "total_intake": 146942.99999999994,
+      "total_reward": 6.436,
+      "action_counts": [
+        90,
+        0,
+        0,
+        0
+      ],
+      "final_adaptation": 97.43
+    }
+  },
+  "beta_10": {
+    "baseline": {
+      "days": 90,
+      "final_weight": 74.54224976204381,
+      "weight_loss": 5.457750237956191,
+      "final_lean_mass": 58.24164532082585,
+      "lean_loss": 1.758354679174147,
+      "final_fat_mass": 16.300604441217956,
+      "fat_loss": 3.6993955587820437,
+      "final_bmr": 1565.4061490398342,
+      "bmr_change": -100.59385096016581,
+      "total_intake": 169415.9999999997,
+      "total_reward": -5.262547593077041,
+      "action_counts": [
+        0,
+        90,
+        0,
+        0
+      ],
+      "final_adaptation": 62.61
+    },
+    "base": {
+      "days": 90,
+      "final_weight": 74.68,
+      "weight_loss": 5.319999999999993,
+      "final_lean_mass": 58.29,
+      "lean_loss": 1.7100000000000009,
+      "final_fat_mass": 16.390000000000008,
+      "fat_loss": 3.6099999999999923,
+      "final_bmr": 1547.5,
+      "bmr_change": -118.5,
+      "total_intake": 172364.80000000013,
+      "total_reward": 10.176,
+      "action_counts": [
+        47,
+        13,
+        24,
+        6
+      ],
+      "final_adaptation": 81.56
+    },
+    "low_lr": {
+      "days": 90,
+      "final_weight": 72.71,
+      "weight_loss": 7.290000000000006,
+      "final_lean_mass": 57.65,
+      "lean_loss": 2.3500000000000014,
+      "final_fat_mass": 15.059999999999995,
+      "fat_loss": 4.940000000000005,
+      "final_bmr": 1518.9,
+      "bmr_change": -147.0999999999999,
+      "total_intake": 156738.00000000006,
+      "total_reward": -17.368000000000002,
+      "action_counts": [
+        62,
+        22,
+        4,
+        2
+      ],
+      "final_adaptation": 96.34
+    },
+    "slow_dec": {
+      "days": 90,
+      "final_weight": 74.85,
+      "weight_loss": 5.150000000000006,
+      "final_lean_mass": 58.34,
+      "lean_loss": 1.6599999999999966,
+      "final_fat_mass": 16.50999999999999,
+      "fat_loss": 3.490000000000009,
+      "final_bmr": 1550.6,
+      "bmr_change": -115.40000000000009,
+      "total_intake": 173530.7000000003,
+      "total_reward": 9.683000000000002,
+      "action_counts": [
+        61,
+        0,
+        2,
+        27
+      ],
+      "final_adaptation": 79.54
+    }
+  }
+}

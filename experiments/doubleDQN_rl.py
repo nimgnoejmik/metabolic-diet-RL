@@ -1,3 +1,4 @@
+# experiments/doubleDQN_rl.py
 import csv
 import os
 import sys
@@ -99,4 +100,5 @@ def save_eval_log(env, agent, output_path: str):
 
 if __name__ == "__main__":
     trained_env, trained_agent = train_agent(episodes=400, use_double_dqn=True)
-    save_eval_log(trained_env, trained_agent, config.RL_LOG_PATH)
+    output_path = os.path.join(config.RESULTS_DIR, "doubleDQN_log.csv")
+    save_eval_log(trained_env, trained_agent, output_path)

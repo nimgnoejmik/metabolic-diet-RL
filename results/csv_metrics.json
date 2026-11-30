@@ -1,0 +1,47 @@
+{
+  "data_type": "actual CSV input",
+  "source_files": {
+    "baseline": "baseline_log.csv",
+    "rl": "rl_log.csv"
+  },
+  "metrics": {
+    "baseline": {
+      "days": 90,
+      "final_weight": 74.54224976204381,
+      "weight_loss": 5.457750237956191,
+      "final_lean_mass": 58.24164532082585,
+      "lean_loss": 1.758354679174147,
+      "final_fat_mass": 16.300604441217956,
+      "fat_loss": 3.6993955587820437,
+      "final_bmr": 1565.4061490398342,
+      "bmr_change": -100.59385096016581,
+      "total_intake": 169415.9999999997,
+      "total_reward": 32.76830526973063,
+      "action_counts": [
+        0,
+        90,
+        0,
+        0
+      ]
+    },
+    "rl": {
+      "days": 90,
+      "final_weight": 71.51,
+      "weight_loss": 8.489999999999995,
+      "final_lean_mass": 57.27,
+      "lean_loss": 2.729999999999997,
+      "final_fat_mass": 14.240000000000002,
+      "fat_loss": 5.759999999999998,
+      "final_bmr": 1509.6,
+      "bmr_change": -156.4000000000001,
+      "total_intake": 146942.99999999994,
+      "total_reward": 47.30599999999998,
+      "action_counts": [
+        90,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

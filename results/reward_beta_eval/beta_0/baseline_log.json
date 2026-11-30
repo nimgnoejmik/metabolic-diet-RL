@@ -1,0 +1,77 @@
+{
+  "policy": "fixed_baseline",
+  "seed": 42,
+  "days": 90,
+  "initial_tdee": 2332.3999999999996,
+  "intake_kcal": 1882.3999999999996,
+  "baseline_kcal_delta": -450.0,
+  "csv_action": 1,
+  "action_meaning": "Fixed baseline identifier; NOT the RL action-1 intake mapping",
+  "reward_beta": 0.0,
+  "adaptation_enabled": true,
+  "config": {
+    "SEED": 42,
+    "SIMULATION_DAYS": 90,
+    "STATE_DIM": 5,
+    "ACTION_DIM": 4,
+    "INIT_WEIGHT": 80.0,
+    "INIT_LEAN_MASS": 60.0,
+    "INIT_BMR": 1666.0,
+    "ACTIVITY_FACTOR": 1.4,
+    "ACTION_NAMES": {
+      "0": "strong_cut",
+      "1": "moderate_cut",
+      "2": "maintain",
+      "3": "refeed"
+    },
+    "ACTION_RATIOS": {
+      "0": -0.3,
+      "1": -0.2,
+      "2": 0.0,
+      "3": 0.1
+    },
+    "INITIAL_TDEE": 2332.3999999999996,
+    "ACTION_KCAL_DELTA": {
+      "0": -699.7199999999999,
+      "1": -466.47999999999996,
+      "2": 0.0,
+      "3": 233.23999999999998
+    },
+    "EMA_ALPHA": 0.14285714285714285,
+    "FAT_ENERGY_FRACTION": 0.9,
+    "FAT_ENERGY_DENSITY": 7700.0,
+    "LEAN_ENERGY_DENSITY": 1800.0,
+    "BMR_INTERCEPT": 370.0,
+    "BMR_LEAN_COEFFICIENT": 21.6,
+    "ADAPTATION_GAIN": 0.2,
+    "ADAPTATION_INCREASE_RATE": 0.05,
+    "ADAPTATION_RECOVERY_RATE": 0.1,
+    "MAX_ADAPTATION": 250.0,
+    "REWARD_FAT_SCALE": 0.1,
+    "REWARD_ADAPTATION_SCALE": 250.0,
+    "REWARD_BETA": 1.0,
+    "BASELINE_KCAL_DELTA": -450.0,
+    "RESULTS_DIR": "results",
+    "BASELINE_LOG_PATH": "results\\baseline_log.csv",
+    "RL_LOG_PATH": "results\\rl_log.csv",
+    "LOG_COLUMNS": [
+      "day",
+      "weight",
+      "lean_mass",
+      "bmr",
+      "tdee",
+      "intake_kcal",
+      "action",
+      "reward"
+    ]
+  },
+  "summary": {
+    "final_weight": 74.54224976204381,
+    "final_lean_mass": 58.24164532082585,
+    "fat_loss": 3.6993955587820366,
+    "final_bmr": 1565.4061490398342,
+    "final_adaptation": 62.613389890004285,
+    "total_reward": 36.993955587820366,
+    "total_intake": 169415.9999999997
+  }
+}

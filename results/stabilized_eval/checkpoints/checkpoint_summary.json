@@ -1,0 +1,81 @@
+{
+  "beta": 10.0,
+  "checkpoints": {
+    "0": {
+      "days": 90,
+      "final_weight": 74.34,
+      "weight_loss": 5.659999999999997,
+      "final_lean_mass": 58.18,
+      "lean_loss": 1.8200000000000003,
+      "final_fat_mass": 16.160000000000004,
+      "fat_loss": 3.8399999999999963,
+      "final_bmr": 1561.7,
+      "bmr_change": -104.29999999999995,
+      "total_intake": 167930.99999999974,
+      "total_reward": -7.055000000000005,
+      "action_counts": [
+        0,
+        90,
+        0,
+        0
+      ]
+    },
+    "50": {
+      "days": 90,
+      "final_weight": 71.79,
+      "weight_loss": 8.209999999999994,
+      "final_lean_mass": 57.35,
+      "lean_loss": 2.6499999999999986,
+      "final_fat_mass": 14.440000000000005,
+      "fat_loss": 5.559999999999995,
+      "final_bmr": 1522.1,
+      "bmr_change": -143.9000000000001,
+      "total_intake": 148575.39999999982,
+      "total_reward": -45.392999999999994,
+      "action_counts": [
+        83,
+        7,
+        0,
+        0
+      ]
+    },
+    "150": {
+      "days": 90,
+      "final_weight": 73.83,
+      "weight_loss": 6.170000000000002,
+      "final_lean_mass": 58.01,
+      "lean_loss": 1.990000000000002,
+      "final_fat_mass": 15.82,
+      "fat_loss": 4.18,
+      "final_bmr": 1535.2,
+      "bmr_change": -130.79999999999995,
+      "total_intake": 165833.9000000001,
+      "total_reward": 3.0770000000000044,
+      "action_counts": [
+        50,
+        23,
+        10,
+        7
+      ]
+    },
+    "300": {
+      "days": 90,
+      "final_weight": 74.46,
+      "weight_loss": 5.540000000000006,
+      "final_lean_mass": 58.21,
+      "lean_loss": 1.7899999999999991,
+      "final_fat_mass": 16.249999999999993,
+      "fat_loss": 3.750000000000007,
+      "final_bmr": 1556.2,
+      "bmr_change": -109.79999999999995,
+      "total_intake": 170031.60000000018,
+      "total_reward": 8.345,
+      "action_counts": [
+        45,
+        27,
+        0,
+        18
+      ]
+    }
+  }
+}

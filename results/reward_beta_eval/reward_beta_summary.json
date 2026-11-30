@@ -1,0 +1,279 @@
+{
+  "agent": "Single DQN (DietAgent)",
+  "episodes": 300,
+  "seed": 42,
+  "betas": [
+    0.0,
+    0.5,
+    1.0,
+    2.0,
+    5.0,
+    10.0
+  ],
+  "results": [
+    {
+      "reward_beta": 0.0,
+      "run_dir": "beta_0",
+      "rl": {
+        "days": 90,
+        "final_weight": 74.3,
+        "weight_loss": 5.700000000000003,
+        "final_lean_mass": 58.16,
+        "lean_loss": 1.8400000000000034,
+        "final_fat_mass": 16.14,
+        "fat_loss": 3.8599999999999994,
+        "final_bmr": 1561.1,
+        "bmr_change": -104.90000000000009,
+        "total_intake": 167697.79999999976,
+        "total_reward": 38.617999999999995,
+        "action_counts": [
+          1,
+          89,
+          0,
+          0
+        ],
+        "final_adaptation": 65.27979656455199
+      },
+      "baseline": {
+        "days": 90,
+        "final_weight": 74.54224976204381,
+        "weight_loss": 5.457750237956191,
+        "final_lean_mass": 58.24164532082585,
+        "lean_loss": 1.758354679174147,
+        "final_fat_mass": 16.300604441217956,
+        "fat_loss": 3.6993955587820437,
+        "final_bmr": 1565.4061490398342,
+        "bmr_change": -100.59385096016581,
+        "total_intake": 169415.9999999997,
+        "total_reward": 36.993955587820366,
+        "action_counts": [
+          0,
+          90,
+          0,
+          0
+        ],
+        "final_adaptation": 62.613389890004285
+      }
+    },
+    {
+      "reward_beta": 0.5,
+      "run_dir": "beta_0.5",
+      "rl": {
+        "days": 90,
+        "final_weight": 71.51,
+        "weight_loss": 8.489999999999995,
+        "final_lean_mass": 57.27,
+        "lean_loss": 2.729999999999997,
+        "final_fat_mass": 14.240000000000002,
+        "fat_loss": 5.759999999999998,
+        "final_bmr": 1509.6,
+        "bmr_change": -156.4000000000001,
+        "total_intake": 146942.99999999994,
+        "total_reward": 52.418000000000006,
+        "action_counts": [
+          90,
+          0,
+          0,
+          0
+        ],
+        "final_adaptation": 97.35964705296365
+      },
+      "baseline": {
+        "days": 90,
+        "final_weight": 74.54224976204381,
+        "weight_loss": 5.457750237956191,
+        "final_lean_mass": 58.24164532082585,
+        "lean_loss": 1.758354679174147,
+        "final_fat_mass": 16.300604441217956,
+        "fat_loss": 3.6993955587820437,
+        "final_bmr": 1565.4061490398342,
+        "bmr_change": -100.59385096016581,
+        "total_intake": 169415.9999999997,
+        "total_reward": 34.88113042877549,
+        "action_counts": [
+          0,
+          90,
+          0,
+          0
+        ],
+        "final_adaptation": 62.613389890004285
+      }
+    },
+    {
+      "reward_beta": 1.0,
+      "run_dir": "beta_1",
+      "rl": {
+        "days": 90,
+        "final_weight": 71.51,
+        "weight_loss": 8.489999999999995,
+        "final_lean_mass": 57.27,
+        "lean_loss": 2.729999999999997,
+        "final_fat_mass": 14.240000000000002,
+        "fat_loss": 5.759999999999998,
+        "final_bmr": 1509.6,
+        "bmr_change": -156.4000000000001,
+        "total_intake": 146942.99999999994,
+        "total_reward": 47.30599999999998,
+        "action_counts": [
+          90,
+          0,
+          0,
+          0
+        ],
+        "final_adaptation": 97.35964705296365
+      },
+      "baseline": {
+        "days": 90,
+        "final_weight": 74.54224976204381,
+        "weight_loss": 5.457750237956191,
+        "final_lean_mass": 58.24164532082585,
+        "lean_loss": 1.758354679174147,
+        "final_fat_mass": 16.300604441217956,
+        "fat_loss": 3.6993955587820437,
+        "final_bmr": 1565.4061490398342,
+        "bmr_change": -100.59385096016581,
+        "total_intake": 169415.9999999997,
+        "total_reward": 32.76830526973063,
+        "action_counts": [
+          0,
+          90,
+          0,
+          0
+        ],
+        "final_adaptation": 62.613389890004285
+      }
+    },
+    {
+      "reward_beta": 2.0,
+      "run_dir": "beta_2",
+      "rl": {
+        "days": 90,
+        "final_weight": 71.51,
+        "weight_loss": 8.489999999999995,
+        "final_lean_mass": 57.27,
+        "lean_loss": 2.729999999999997,
+        "final_fat_mass": 14.240000000000002,
+        "fat_loss": 5.759999999999998,
+        "final_bmr": 1509.6,
+        "bmr_change": -156.4000000000001,
+        "total_intake": 146942.99999999994,
+        "total_reward": 37.088,
+        "action_counts": [
+          90,
+          0,
+          0,
+          0
+        ],
+        "final_adaptation": 97.35964705296365
+      },
+      "baseline": {
+        "days": 90,
+        "final_weight": 74.54224976204381,
+        "weight_loss": 5.457750237956191,
+        "final_lean_mass": 58.24164532082585,
+        "lean_loss": 1.758354679174147,
+        "final_fat_mass": 16.300604441217956,
+        "fat_loss": 3.6993955587820437,
+        "final_bmr": 1565.4061490398342,
+        "bmr_change": -100.59385096016581,
+        "total_intake": 169415.9999999997,
+        "total_reward": 28.54265495164088,
+        "action_counts": [
+          0,
+          90,
+          0,
+          0
+        ],
+        "final_adaptation": 62.613389890004285
+      }
+    },
+    {
+      "reward_beta": 5.0,
+      "run_dir": "beta_5",
+      "rl": {
+        "days": 90,
+        "final_weight": 73.03,
+        "weight_loss": 6.969999999999999,
+        "final_lean_mass": 57.75,
+        "lean_loss": 2.25,
+        "final_fat_mass": 15.280000000000001,
+        "fat_loss": 4.719999999999999,
+        "final_bmr": 1551.8,
+        "bmr_change": -114.20000000000005,
+        "total_intake": 157670.79999999978,
+        "total_reward": 11.535000000000004,
+        "action_counts": [
+          62,
+          22,
+          0,
+          6
+        ],
+        "final_adaptation": 65.70527996899692
+      },
+      "baseline": {
+        "days": 90,
+        "final_weight": 74.54224976204381,
+        "weight_loss": 5.457750237956191,
+        "final_lean_mass": 58.24164532082585,
+        "lean_loss": 1.758354679174147,
+        "final_fat_mass": 16.300604441217956,
+        "fat_loss": 3.6993955587820437,
+        "final_bmr": 1565.4061490398342,
+        "bmr_change": -100.59385096016581,
+        "total_intake": 169415.9999999997,
+        "total_reward": 15.865703997371664,
+        "action_counts": [
+          0,
+          90,
+          0,
+          0
+        ],
+        "final_adaptation": 62.613389890004285
+      }
+    },
+    {
+      "reward_beta": 10.0,
+      "run_dir": "beta_10",
+      "rl": {
+        "days": 90,
+        "final_weight": 75.7,
+        "weight_loss": 4.299999999999997,
+        "final_lean_mass": 58.62,
+        "lean_loss": 1.3800000000000026,
+        "final_fat_mass": 17.080000000000005,
+        "fat_loss": 2.9199999999999946,
+        "final_bmr": 1590.3,
+        "bmr_change": -75.70000000000005,
+        "total_intake": 178661.59999999971,
+        "total_reward": 7.920999999999997,
+        "action_counts": [
+          24,
+          32,
+          32,
+          2
+        ],
+        "final_adaptation": 45.78367595407784
+      },
+      "baseline": {
+        "days": 90,
+        "final_weight": 74.54224976204381,
+        "weight_loss": 5.457750237956191,
+        "final_lean_mass": 58.24164532082585,
+        "lean_loss": 1.758354679174147,
+        "final_fat_mass": 16.300604441217956,
+        "fat_loss": 3.6993955587820437,
+        "final_bmr": 1565.4061490398342,
+        "bmr_change": -100.59385096016581,
+        "total_intake": 169415.9999999997,
+        "total_reward": -5.262547593077041,
+        "action_counts": [
+          0,
+          90,
+          0,
+          0
+        ],
+        "final_adaptation": 62.613389890004285
+      }
+    }
+  ]
+}
