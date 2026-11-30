@@ -4,15 +4,20 @@
     python -m experiments.compare_experiments
 
 분석 순서:
-  1) 팀원 B가 저장한 DQN 하이퍼파라미터 실험 5개를 비교한다.
+  1) DQN 하이퍼파라미터 실험 5개와 학습 기록의 평균 보상·Loss를 비교한다.
   2) Double DQN 단독 그래프로 행동·체성분·보상을 상세 분석한다.
-  3) 고정 식단, 대표 DQN, Double DQN 결과를 최종 비교한다.
+  3) 고정 식단, 대표 DQN, Double DQN의 기존 결과를 비교한다.
+  4) Reward Beta 4개 조건의 학습 기록과 90일 평가 결과를 비교한다.
+
+최종 결합 실험은 아직 진행 전이므로, 결과 로그가 추가되면 별도로 반영한다.
 
 이 코드는 AI를 재학습하거나 원본 실험 CSV를 수정하지 않는다.
-CSV에는 학습 과정이 아닌, 학습 완료 후 90일간 평가한 결과가 저장되어 있다.
+CSV에는 학습 완료 후 90일간 평가한 결과가 저장되어 있다.
+학습 요약값은 B가 별도로 기록한 exp_log_comp.md에서 읽는다.
 """
 
 import csv
+import re
 from pathlib import Path
 
 import config
@@ -27,6 +32,7 @@ from matplotlib.patches import Patch
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = PROJECT_ROOT / config.RESULTS_DIR
 OUTPUT_DIR = PROJECT_ROOT / "docs" / "analysis"
+TRAINING_LOG_PATH = PROJECT_ROOT / "exp_log_comp.md"
 
 # 실험 설정과 파일명은 팀원 B의 experiments/EpsilonDecy_lr_adj_rl.py를 따른다.
 # 팀원 C가 설정을 변경한 것이 아니라, 기존 실험을 구분하기 위한 이름이다.
@@ -36,6 +42,14 @@ DQN_SETTINGS = {
     "Slow decay": ("rl_slow_dec_lr1e-3_dec0.995.csv", 0.001, 0.995),
     "High LR": ("rl_high_lr_lr3e-3_dec0.992.csv", 0.003, 0.992),
     "Low LR": ("rl_low_lr_lr3e-4_dec0.992.csv", 0.0003, 0.992),
+}
+
+# 팀원 B가 이미 완료한 reward_beta 실험 결과 파일. 학습 조건은 수정하지 않는다.
+BETA_SETTINGS = {
+    0.1: "rl_beta_0.1.csv",
+    0.5: "rl_beta_0.5.csv",
+    1.0: "rl_beta_1.0.csv",
+    2.0: "rl_beta_2.0.csv",
 }
 
 # DQN 5개 실험의 최종 평가 결과가 동일하므로 성능만으로 최적 조건을 구분할 수 없다.
@@ -624,7 +638,7 @@ def compare_double_dqn():
 
 
 def compare_three_diets():
-    """3단계: 고정 식단, 대표 DQN, Double DQN을 종합 비교한다."""
+    """3단계: 고정 식단, 대표 DQN, Double DQN을 비교한다."""
     experiments = {
         name: load_csv(filename) for name, filename in MAIN_EXPERIMENTS.items()
     }
@@ -644,8 +658,324 @@ def compare_three_diets():
     return created
 
 
+
+# ---------------------------------------------------------------------------
+# 추가 분석: B의 실제 학습 기록 요약과 reward_beta 실험의 90일 평가 결과
+# ---------------------------------------------------------------------------
+
+
+def read_training_summaries():
+    """B가 공유한 원본 텍스트에서 '최근 50에피소드 평균'을 그대로 읽는다.
+
+    전체 에피소드 로그가 아니므로 중간값을 보간하거나 학습 곡선을 만들어 내지 않는다.
+    """
+    if not TRAINING_LOG_PATH.is_file():
+        raise FileNotFoundError(
+            f"학습 기록 요약 파일이 없습니다: {TRAINING_LOG_PATH}"
+        )
+    text = TRAINING_LOG_PATH.read_text(encoding="utf-8")
+
+    # 이 파일에는 이전 basic_dqn 요약도 있으므로, 5개 조건 실험의 요약 구간만 사용한다.
+    if "실험 요약 비교" not in text or "REWARD_BETA 실험 요약 비교" not in text:
+        raise ValueError("exp_log_comp.md의 실험 요약 구간을 찾을 수 없습니다.")
+    dqn_section = text.split("실험 요약 비교", 1)[1]
+    dqn_section = dqn_section.split("reward_beta 조정 실험", 1)[0]
+    beta_section = text.split("REWARD_BETA 실험 요약 비교", 1)[1]
+
+    number = r"([-+]?(?:\d+(?:\.\d*)?|\.\d+))"
+    # 텍스트 파일에서 확인한 고정 표현을 정규식으로 읽는다.
+    dqn_pattern = re.compile(
+        r"^\s*-\s*(\S+)\s*\|\s*최근50ep평균보상:\s*" + number
+        + r"\s*\|\s*최근50ep평균손실:\s*" + number,
+        re.MULTILINE,
+    )
+    beta_pattern = re.compile(
+        r"^\s*-\s*beta=\s*" + number
+        + r"\s*\|\s*최근50ep평균보상:\s*" + number
+        + r"\s*\|\s*최근50ep평균손실:\s*" + number,
+        re.MULTILINE,
+    )
+    dqn_found = {
+        exp_name: {"average_reward": float(reward), "average_loss": float(loss)}
+        for exp_name, reward, loss in dqn_pattern.findall(dqn_section)
+    }
+    beta_found = {
+        float(beta): {"average_reward": float(reward), "average_loss": float(loss)}
+        for beta, reward, loss in beta_pattern.findall(beta_section)
+    }
+
+    dqn_summary = {}
+    for name, (filename, _, _) in DQN_SETTINGS.items():
+        exp_id = Path(filename).stem.removeprefix("rl_")
+        if exp_id not in dqn_found:
+            raise ValueError(f"DQN 학습 요약이 누락됐습니다: {exp_id}")
+        dqn_summary[name] = dqn_found[exp_id]
+
+    beta_summary = {}
+    for beta in BETA_SETTINGS:
+        if beta not in beta_found:
+            raise ValueError(f"Reward Beta 학습 요약이 누락됐습니다: beta={beta}")
+        beta_summary[beta] = beta_found[beta]
+    return dqn_summary, beta_summary
+
+
+def plot_dqn_training_summary(summaries):
+    """동일한 최종 평가 결과를 낸 DQN 5개의 실제 학습 요약값을 비교한다."""
+    figure = create_figure(15.5, 6.5)
+    axes = figure.subplots(1, 2)
+    names = list(DQN_SETTINGS)
+    labels = [DQN_LABELS[name] for name in names]
+    for axis, metric, title, ylabel in [
+        (axes[0], "average_reward", "최근 50에피소드 평균 보상", "평균 보상"),
+        (axes[1], "average_loss", "최근 50에피소드 평균 Loss", "평균 Loss"),
+    ]:
+        values = [summaries[name][metric] for name in names]
+        axis.bar(range(len(labels)), values, color=BAR_COLOR, width=0.63)
+        axis.set_xticks(range(len(labels)), labels, rotation=18, ha="right")
+        axis.set(title=title, ylabel=ylabel, ylim=(0, max(values) * 1.22))
+        axis.grid(axis="y", alpha=0.22)
+        axis.set_axisbelow(True)
+        for index, value in enumerate(values):
+            format_string = "{:.3f}" if metric == "average_loss" else "{:.2f}"
+            axis.annotate(format_string.format(value), (index, value),
+                          xytext=(0, 4), textcoords="offset points",
+                          ha="center", fontsize=9)
+    figure.suptitle(
+        "DQN 5개 학습 조건의 실제 학습 기록 요약\n"
+        "(출처: B의 exp_log_comp.md, 최근 50에피소드 평균값)",
+        fontsize=13,
+    )
+    return save_figure(figure, "04a_dqn_training_last50.png")
+
+def plot_beta_training_summary(summaries):
+    """보상 가중치별 최근 50에피소드 평균 보상과 Loss를 비교한다."""
+    figure = create_figure(12, 6.2)
+    axes = figure.subplots(1, 2)
+    labels = [f"beta={beta:g}" for beta in BETA_SETTINGS]
+    for axis, metric, title, ylabel in [
+        (axes[0], "average_reward", "최근 50에피소드 평균 보상", "평균 보상"),
+        (axes[1], "average_loss", "최근 50에피소드 평균 Loss", "평균 Loss"),
+    ]:
+        values = [summaries[beta][metric] for beta in BETA_SETTINGS]
+        axis.bar(labels, values, color=BAR_COLOR, width=0.6)
+        axis.set(title=title, ylabel=ylabel, ylim=(0, max(values) * 1.18))
+        axis.grid(axis="y", alpha=0.22)
+        axis.set_axisbelow(True)
+        for i, value in enumerate(values):
+            axis.annotate(f"{value:.3f}" if metric == "average_loss" else f"{value:.2f}",
+                          (i, value), xytext=(0, 4), textcoords="offset points",
+                          ha="center", fontsize=9)
+    figure.suptitle(
+        "Reward Beta 4개 조건의 학습 기록 요약\n"
+        "※ Beta마다 보상 함수가 달라 보상 수치만으로 정책의 우열을 비교할 수 없음",
+        fontsize=12,
+    )
+    return save_figure(figure, "17_beta_training_last50.png")
+
+
+def format_beta_group(betas):
+    """동일한 결과를 낸 beta 묶음을 읽기 쉬운 문자열로 바꾼다."""
+    beta_text = "/".join(f"{beta:g}" for beta in betas)
+    if len(betas) == 1:
+        return f"beta={beta_text}"
+    return f"beta={beta_text} (동일 결과)"
+
+
+def group_identical_beta_series(experiments, column):
+    """같은 날짜별 값을 가진 beta 조건은 하나로 묶어 표시용 데이터로 만든다."""
+    grouped = {}
+    for beta, experiment in experiments.items():
+        rows = experiment["rows"]
+        days = tuple(row["day"] for row in rows)
+        values = tuple(metric_series(rows, column))
+        key = (days, values)
+        grouped.setdefault(key, []).append(beta)
+
+    result = []
+    for (days, values), betas in grouped.items():
+        result.append({
+            "betas": sorted(betas),
+            "days": list(days),
+            "values": list(values),
+        })
+    result.sort(key=lambda item: (-len(item["betas"]), item["betas"][0]))
+    return result
+
+
+def plot_beta_body_changes(experiments):
+    """동일한 궤적은 하나로 묶고, 차이 나는 beta=2.0을 눈에 띄게 보여 준다."""
+    figure = create_figure(13.5, 9.3)
+    axes = figure.subplots(2, 2)
+    fields = [
+        ("weight", "체중 변화", "체중 (kg)"),
+        ("fat_mass", "지방량 변화", "지방량 (kg)"),
+        ("lean_mass", "제지방량 변화", "제지방량 (kg)"),
+        ("bmr", "기초대사량 변화", "BMR (kcal/일)"),
+    ]
+    styles = [
+        {"color": "#2563eb", "linestyle": "-", "linewidth": 2.5},
+        {"color": "#9b59b6", "linestyle": "--", "linewidth": 2.8},
+        {"color": "#16a34a", "linestyle": ":", "linewidth": 2.3},
+        {"color": "#e69e27", "linestyle": "-.", "linewidth": 2.3},
+    ]
+
+    for axis, (column, title, unit) in zip(axes.flat, fields):
+        groups = group_identical_beta_series(experiments, column)
+        for index, group in enumerate(groups):
+            style = styles[index % len(styles)]
+            label = format_beta_group(group["betas"])
+            days = group["days"]
+            values = group["values"]
+            axis.plot(days, values, label=label, **style)
+            axis.scatter(days[-1], values[-1], color=style["color"], s=36, zorder=3)
+
+            y_offset = 10 if index % 2 == 0 else -16
+            axis.annotate(
+                f"90일: {values[-1]:.2f}",
+                xy=(days[-1], values[-1]),
+                xytext=(-55, y_offset),
+                textcoords="offset points",
+                fontsize=9,
+                color=style["color"],
+                arrowprops={"arrowstyle": "->", "color": style["color"], "lw": 0.9},
+            )
+
+        axis.set(title=title, xlabel="경과 일수 (일)", ylabel=unit,
+                 xlim=(1, config.SIMULATION_DAYS))
+        axis.grid(alpha=0.22)
+
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    figure.legend(handles, labels, loc="outside lower center", ncol=max(1, len(labels)))
+    figure.suptitle(
+        "Reward Beta 4개 조건: 90일 신체 지표 변화\n"
+        "※ 완전히 동일한 결과를 낸 beta 조건은 한 선으로 묶어 표시",
+        fontsize=13,
+    )
+    return save_figure(figure, "18_beta_body_trajectories.png")
+
+
+def plot_beta_actions_and_intake(experiments):
+    """행동 분포는 4개 beta를 모두 보여 주고, 섭취 패턴은 동일한 조건을 묶어 비교한다."""
+    figure = create_figure(13, 8.2)
+    axes = figure.subplots(2, 1, height_ratios=[1.05, 1.1])
+    action_axis, intake_axis = axes
+
+    # 위쪽: 4개 Beta 조건의 행동 선택 횟수를 그대로 비교한다.
+    labels = [f"beta={beta:g}" for beta in experiments]
+    bottoms = [0] * len(labels)
+    action_colors = ["#2f66c0", "#e3a04c", "#b0b0b0", "#9a56ba"]
+    for action_id in range(config.ACTION_DIM):
+        counts = [exp["metrics"]["action_counts"][action_id]
+                  for exp in experiments.values()]
+        action_axis.bar(labels, counts, bottom=bottoms,
+                        color=action_colors[action_id], width=0.60,
+                        label=ACTION_LABELS[config.ACTION_NAMES[action_id]])
+        bottoms = [lower + count for lower, count in zip(bottoms, counts)]
+    action_axis.set(title="90일 행동 선택 구성", ylabel="선택 횟수 (일)",
+                    ylim=(0, config.SIMULATION_DAYS * 1.11))
+    action_axis.legend(ncol=4, fontsize=9)
+    action_axis.grid(axis="y", alpha=0.22)
+    action_axis.set_axisbelow(True)
+
+    # 아래쪽: 섭취량이 완전히 같은 beta 조건은 한 줄로 묶는다.
+    intake_groups = group_identical_beta_series(experiments, "intake_kcal")
+    intake_styles = [
+        {"color": "#2563eb", "linestyle": "-", "linewidth": 2.6},
+        {"color": "#9b59b6", "linestyle": "--", "linewidth": 2.6},
+        {"color": "#16a34a", "linestyle": ":", "linewidth": 2.2},
+        {"color": "#e69e27", "linestyle": "-.", "linewidth": 2.2},
+    ]
+    for index, group in enumerate(intake_groups):
+        style = intake_styles[index % len(intake_styles)]
+        label = format_beta_group(group["betas"])
+        days = group["days"]
+        values = group["values"]
+        intake_axis.step(days, values, where="post", label=label, **style)
+        intake_axis.scatter(days[-1], values[-1], color=style["color"], s=35, zorder=3)
+
+    if intake_groups:
+        intake_axis.annotate(
+            "세 조건(beta=0.1/0.5/1.0)은 같은 섭취 패턴",
+            xy=(72, intake_groups[0]["values"][-1]),
+            xytext=(-180, -24),
+            textcoords="offset points",
+            fontsize=9,
+            color="#2563eb",
+            arrowprops={"arrowstyle": "->", "color": "#2563eb", "lw": 0.9},
+        )
+    if len(intake_groups) >= 2:
+        intake_axis.annotate(
+            "beta=2.0은 후반부에 섭취 패턴이 달라짐",
+            xy=(78, intake_groups[1]["values"][77]),
+            xytext=(-110, 34),
+            textcoords="offset points",
+            fontsize=9,
+            color="#9b59b6",
+            arrowprops={"arrowstyle": "->", "color": "#9b59b6", "lw": 0.9},
+        )
+
+    intake_axis.set(title="90일 섭취 칼로리 패턴 비교",
+                    xlabel="경과 일수 (일)", ylabel="섭취 칼로리 (kcal/일)",
+                    xlim=(1, config.SIMULATION_DAYS))
+    intake_axis.grid(alpha=0.22)
+    intake_axis.legend(loc="upper left", fontsize=9)
+
+    all_values = [
+        value
+        for group in intake_groups
+        for value in group["values"]
+    ]
+    if all_values:
+        low, high = min(all_values), max(all_values)
+        margin = max((high - low) * 0.12, 25)
+        intake_axis.set_ylim(low - margin, high + margin)
+
+    figure.suptitle(
+        "Reward Beta 4개 조건: 행동 선택과 섭취 칼로리\n"
+        "※ 동일한 섭취 패턴은 한 선으로 묶어 차이만 강조",
+        fontsize=13,
+    )
+    return save_figure(figure, "19_beta_actions_intake.png")
+
+
+def compare_dqn_training_logs(dqn_log_summary):
+    """1단계 추가: B가 기록한 DQN 5개 조건의 평균 보상·Loss를 비교한다."""
+    created = [plot_dqn_training_summary(dqn_log_summary)]
+    created.append(write_summary(
+        "04b_dqn_training_summary.csv",
+        ["experiment", "learning_rate", "epsilon_decay", "last50_avg_reward", "last50_avg_loss"],
+        [[name, DQN_SETTINGS[name][1], DQN_SETTINGS[name][2],
+          dqn_log_summary[name]["average_reward"],
+          dqn_log_summary[name]["average_loss"]]
+         for name in DQN_SETTINGS],
+    ))
+    return created
+
+
+def compare_reward_beta(beta_log_summary):
+    """4단계: Reward Beta 4개 조건의 학습 요약과 평가 CSV를 시각화한다."""
+    beta_experiments = {
+        beta: load_csv(filename) for beta, filename in BETA_SETTINGS.items()
+    }
+    created = [
+        plot_beta_training_summary(beta_log_summary),
+        plot_beta_body_changes(beta_experiments),
+        plot_beta_actions_and_intake(beta_experiments),
+    ]
+    # 서로 다른 보상 함수의 요약값과 최종 평가 지표를 구분해서 저장한다.
+    created.append(write_summary(
+        "20_beta_settings_summary.csv",
+        ["reward_beta", "last50_avg_reward", "last50_avg_loss", *SUMMARY_HEADER],
+        [[beta, beta_log_summary[beta]["average_reward"],
+          beta_log_summary[beta]["average_loss"],
+          *summary_values(f"beta={beta:g}", experiment)]
+         for beta, experiment in beta_experiments.items()],
+    ))
+    return created
+
+
 def main():
-    """저장된 CSV로 DQN 5개 → Double DQN → 3가지 식단 순서의 그래프를 만든다."""
+    """DQN 5개 → Double DQN → 기존 세 식단 비교 → Reward Beta 순서로 실행한다."""
     configure_korean_font()
     try:
         # 필요한 실험 CSV를 확인하되 기존 CSV나 학습 코드는 수정하지 않는다.
@@ -655,21 +985,28 @@ def main():
             if not (RESULTS_DIR / filename).is_file():
                 raise FileNotFoundError(f"Missing {RESULTS_DIR / filename}")
 
+        # 팀원 B가 작성한 학습 요약을 그대로 읽고, DQN/Beta 실험에 나누어 사용한다.
+        dqn_log_summary, beta_log_summary = read_training_summaries()
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-        print("[1/3] DQN 하이퍼파라미터 5개 비교")
-        dqn_files = compare_dqn_settings()
-        print("[2/3] Double DQN 단독 분석")
+
+        print("[1/4] DQN 하이퍼파라미터 5개 및 학습 기록 비교")
+        dqn_files = compare_dqn_settings() + compare_dqn_training_logs(dqn_log_summary)
+        print("[2/4] Double DQN 단독 분석")
         double_files = compare_double_dqn()
-        print("[3/3] 고정 식단 / 기본 DQN / Double DQN 최종 비교")
+        print("[3/4] 고정 식단 / 기본 DQN / Double DQN 기존 결과 비교")
         diet_files = compare_three_diets()
+        print("[4/4] Reward Beta 4개 실험 및 학습 기록 비교")
+        beta_files = compare_reward_beta(beta_log_summary)
     except (OSError, ValueError) as error:
         raise SystemExit(f"그래프 생성 실패: {error}") from error
 
     print("\n생성된 파일 (docs/analysis):")
-    for path in dqn_files + double_files + diet_files:
+    for path in dqn_files + double_files + diet_files + beta_files:
         print(f"  {path.name}")
     print("\n안내: Epsilon 곡선은 학습 설정으로 계산한 값입니다.")
-    print("나머지 그래프는 저장된 90일 평가 CSV를 사용했습니다.")
+    print("학습 평균 보상/Loss는 exp_log_comp.md의 최근 50에피소드 기록을 읽었습니다.")
+    print("그 외 그래프는 저장된 90일 평가 CSV를 사용했습니다.")
+    print("Reward Beta별 보상은 보상 함수가 달라 수치만으로 직접 우열을 비교할 수 없습니다.")
     print("원본 CSV 및 팀원 A/B의 실험 코드는 수정하지 않았습니다.")
     print("DQN과 Double DQN의 학습 에피소드 수는 서로 다릅니다.")
 

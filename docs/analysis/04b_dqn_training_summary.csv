@@ -1,0 +1,6 @@
+experiment,learning_rate,epsilon_decay,last50_avg_reward,last50_avg_loss
+Base,0.001,0.99,45.1,0.04
+Fast decay,0.001,0.975,45.38,0.051
+Slow decay,0.001,0.995,40.05,0.06
+High LR,0.003,0.992,43.81,0.144
+Low LR,0.0003,0.992,41.23,0.104
