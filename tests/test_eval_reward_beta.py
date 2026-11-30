@@ -69,6 +69,9 @@ class RewardBetaEvalTests(unittest.TestCase):
             self.assertIsInstance(agent.loss_fn, nn.SmoothL1Loss)
             np.testing.assert_allclose(agent._normalize_state(init_state), np.ones(5, dtype=np.float32))
 
+        soft_agent = DoubleDQNAgent(state_dim=config.STATE_DIM, action_dim=config.ACTION_DIM, tau=0.005)
+        self.assertEqual(soft_agent.tau, 0.005)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -110,6 +110,24 @@ python -m experiments.compare_experiments
 
 기존 `results/*.csv`를 읽어서 `docs/analysis/`에 PNG 그래프 14개와 요약 CSV 2개를 생성합니다. 모델을 다시 학습하지 않고 원본 실험 CSV도 변경하지 않습니다.
 
+### 3.5. DQN 학습 안정화 · `reward_beta` · Soft Update + Best-Checkpoint 최종 검증
+
+1차 실험(`β = 1`)에서 확인된 초기 손실 폭주(`1,747 / 11,751`)와 강한 감량 고정 수렴 문제를 해결하기 위해 에이전트 안정화(**상태 정규화 · `SmoothL1Loss` · 기울기 클리핑 · 타깃 동기화 주기 조정 / Soft Update $\tau=0.005$ · Best-Checkpoint**)를 적용하고, `β = 1, 5, 10` 구간에서 재검증했습니다.
+
+| `β` | 고정 식단 | 안정화 전 Double DQN | 안정화 후 (Hard-Last) | **Soft Update ($\tau=0.005$) + Best-Checkpoint** |
+| :---: | :---: | :---: | :---: | :---: |
+| **`1`** (감량 중심) | `32.77` | `47.31` | **`47.31`** | — (이미 최적 수렴) |
+| **`5`** (전환 경계) | `15.87` | `6.44` | `10.85` | **`+17.40`** (고정 식단 역전, `[82, 0, 0, 8]`) |
+| **`10`** (대사 보호, 3-시드) | `-5.26` | `-11.81` (`s42`) | `+4.97 ± 5.17` | **`+9.74 ± 2.87`** (평균 약 2배 ↑ · 분산 절반 ↓) |
+
+- **대사 적응 ON/OFF Ablation (`β = 10`)**: 대사 적응 OFF 시 `[90, 0, 0, 0]` 고정 vs ON 시 `[47, 13, 24, 6]` 동적 조합으로 유동 식단의 인과성을 직접 입증했습니다.
+- **시점별 행동 진화 (`0/50/150/300ep`)**: `.pt` 모델 파라미터 저장·재로딩 평가에서 `Ep 0 (-7.06) → Ep 50 (-45.39, 극단 절식) → Ep 150 (+3.08, 리피드 발견) → Ep 300 (+8.35, 리피드 18일 · 지방 3.75 kg)`의 학습 진화를 확인했습니다.
+- **상세 문서 및 그래프**:
+  - 코드 수정 전·후 비교 · 개념 치트시트 · 전체 검증: [`docs/dqn_stabilization_notes.md`](docs/dqn_stabilization_notes.md)
+  - 파라미터 통합 가이드 · 고정 에너지 배분 설명: [`docs/reward_beta_eval.md`](docs/reward_beta_eval.md)
+
+![Soft Update + Best-Checkpoint 개선 결과](results/stabilized_eval/soft_best_ckpt/soft_best_comparison.png)
+
 ## 4. 임시 데이터 기반 시각화 및 평가 지표 검증
 
 실제 학습 로그가 생성되기 전에도 시각화 및 평가 지표 계산 기능을 검증할 수 있도록 임시 CSV 생성 코드를 작성했습니다.

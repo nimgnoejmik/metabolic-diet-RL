@@ -1,0 +1,108 @@
+{
+  "tau": 0.005,
+  "eval_every": 10,
+  "episodes": 300,
+  "beta_5": {
+    "baseline_reward": 15.866,
+    "hard_final_reward": 10.848,
+    "best_ep": 270,
+    "soft_best": {
+      "days": 90,
+      "final_weight": 72.41,
+      "weight_loss": 7.590000000000003,
+      "final_lean_mass": 57.56,
+      "lean_loss": 2.4399999999999977,
+      "final_fat_mass": 14.849999999999994,
+      "fat_loss": 5.150000000000006,
+      "final_bmr": 1524.3,
+      "bmr_change": -141.70000000000005,
+      "total_intake": 154406.2000000001,
+      "total_reward": 17.397,
+      "action_counts": [
+        82,
+        0,
+        0,
+        8
+      ]
+    }
+  },
+  "beta_10": {
+    "baseline_reward": -5.263,
+    "hard_3seed_rewards": [
+      10.176,
+      -2.083,
+      6.831
+    ],
+    "hard_3seed_mean": 4.975,
+    "hard_3seed_std": 5.174,
+    "soft_3seed_rewards": [
+      5.997,
+      10.273,
+      12.962
+    ],
+    "soft_3seed_mean": 9.744,
+    "soft_3seed_std": 2.868,
+    "seeds": {
+      "42": {
+        "days": 90,
+        "final_weight": 75.57,
+        "weight_loss": 4.430000000000007,
+        "final_lean_mass": 58.57,
+        "lean_loss": 1.4299999999999997,
+        "final_fat_mass": 16.999999999999993,
+        "fat_loss": 3.000000000000007,
+        "final_bmr": 1590.4,
+        "bmr_change": -75.59999999999991,
+        "total_intake": 177261.1999999999,
+        "total_reward": 5.997,
+        "action_counts": [
+          26,
+          42,
+          0,
+          22
+        ],
+        "best_ep": 220
+      },
+      "43": {
+        "days": 90,
+        "final_weight": 75.63,
+        "weight_loss": 4.3700000000000045,
+        "final_lean_mass": 58.59,
+        "lean_loss": 1.4099999999999966,
+        "final_fat_mass": 17.039999999999992,
+        "fat_loss": 2.960000000000008,
+        "final_bmr": 1569.6,
+        "bmr_change": -96.40000000000009,
+        "total_intake": 178894.1000000001,
+        "total_reward": 10.272999999999996,
+        "action_counts": [
+          34,
+          29,
+          0,
+          27
+        ],
+        "best_ep": 220
+      },
+      "44": {
+        "days": 90,
+        "final_weight": 75.74,
+        "weight_loss": 4.260000000000005,
+        "final_lean_mass": 58.63,
+        "lean_loss": 1.3699999999999974,
+        "final_fat_mass": 17.109999999999992,
+        "fat_loss": 2.8900000000000077,
+        "final_bmr": 1573.6,
+        "bmr_change": -92.40000000000009,
+        "total_intake": 180061.50000000015,
+        "total_reward": 12.962000000000002,
+        "action_counts": [
+          49,
+          0,
+          22,
+          19
+        ],
+        "best_ep": 100
+      }
+    }
+  }
+}

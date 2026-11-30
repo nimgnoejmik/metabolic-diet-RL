@@ -84,6 +84,7 @@ class DoubleDQNAgent:
         buffer_capacity: int = 10000,
         batch_size: int = 64,
         target_sync_freq: int = 200,
+        tau: float = None,
         max_grad_norm: float = 10.0,
         state_scale: np.ndarray = None,
         use_double_dqn: bool = True,
@@ -93,6 +94,7 @@ class DoubleDQNAgent:
         self.gamma = gamma
         self.batch_size = batch_size
         self.target_sync_freq = target_sync_freq
+        self.tau = tau
         self.max_grad_norm = max_grad_norm
         self.use_double_dqn = use_double_dqn
         self.step_count = 0
@@ -176,7 +178,11 @@ class DoubleDQNAgent:
         self.optimizer.step()
 
         self.step_count += 1
-        if self.step_count % self.target_sync_freq == 0:
+        if self.tau is not None:
+            with torch.no_grad():
+                for target_p, local_p in zip(self.target_net.parameters(), self.q_net.parameters()):
+                    target_p.data.mul_(1.0 - self.tau).add_(local_p.data, alpha=self.tau)
+        elif self.step_count % self.target_sync_freq == 0:
             self.target_net.load_state_dict(self.q_net.state_dict())
 
         return float(loss.item())
