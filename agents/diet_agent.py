@@ -6,6 +6,23 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 
+import config
+
+
+def _default_state_scale(state_dim: int) -> np.ndarray:
+    if state_dim == config.STATE_DIM:
+        return np.array(
+            [
+                config.INIT_WEIGHT,
+                config.INIT_LEAN_MASS,
+                config.INIT_BMR,
+                config.INITIAL_TDEE,
+                float(config.SIMULATION_DAYS),
+            ],
+            dtype=np.float32,
+        )
+    return np.ones(state_dim, dtype=np.float32)
+
 
 class QNetwork(nn.Module):
     """상태를 입력받아 행동별 가치를 출력하는 기본 신경망."""
@@ -66,14 +83,20 @@ class DietAgent:
         gamma: float = 0.99,
         buffer_capacity: int = 10000,
         batch_size: int = 64,
-        target_sync_freq: int = 10,
+        target_sync_freq: int = 200,
+        max_grad_norm: float = 10.0,
+        state_scale: np.ndarray = None,
         seed: int = 42,
     ):
         self.action_dim = action_dim
         self.gamma = gamma
         self.batch_size = batch_size
         self.target_sync_freq = target_sync_freq
+        self.max_grad_norm = max_grad_norm
         self.step_count = 0
+
+        scale = _default_state_scale(state_dim) if state_scale is None else np.asarray(state_scale, dtype=np.float32)
+        self.state_scale = np.where(scale > 0, scale, 1.0).astype(np.float32)
 
         random.seed(seed)
         np.random.seed(seed)
@@ -87,15 +110,19 @@ class DietAgent:
         self.target_net.eval()
 
         self.optimizer = optim.Adam(self.q_net.parameters(), lr=lr)
-        self.loss_fn = nn.MSELoss()
+        self.loss_fn = nn.SmoothL1Loss()
         self.memory = ReplayBuffer(capacity=buffer_capacity)
+
+    def _normalize_state(self, state: np.ndarray) -> np.ndarray:
+        return np.asarray(state, dtype=np.float32) / self.state_scale
 
     def select_action(self, state: np.ndarray, epsilon: float) -> int:
         if random.random() < epsilon:
             return random.randrange(self.action_dim)
 
+        norm_state = self._normalize_state(state)
         state_tensor = torch.as_tensor(
-            state, dtype=torch.float32, device=self.device
+            norm_state, dtype=torch.float32, device=self.device
         ).unsqueeze(0)
         with torch.no_grad():
             q_values = self.q_net(state_tensor)
@@ -119,10 +146,10 @@ class DietAgent:
             self.batch_size
         )
 
-        states_t = torch.as_tensor(states, dtype=torch.float32, device=self.device)
+        states_t = torch.as_tensor(states / self.state_scale, dtype=torch.float32, device=self.device)
         actions_t = torch.as_tensor(actions, dtype=torch.int64, device=self.device).unsqueeze(1)
         rewards_t = torch.as_tensor(rewards, dtype=torch.float32, device=self.device).unsqueeze(1)
-        next_states_t = torch.as_tensor(next_states, dtype=torch.float32, device=self.device)
+        next_states_t = torch.as_tensor(next_states / self.state_scale, dtype=torch.float32, device=self.device)
         dones_t = torch.as_tensor(dones, dtype=torch.float32, device=self.device).unsqueeze(1)
 
         current_q = self.q_net(states_t).gather(1, actions_t)
@@ -135,6 +162,7 @@ class DietAgent:
 
         self.optimizer.zero_grad()
         loss.backward()
+        torch.nn.utils.clip_grad_norm_(self.q_net.parameters(), self.max_grad_norm)
         self.optimizer.step()
 
         self.step_count += 1

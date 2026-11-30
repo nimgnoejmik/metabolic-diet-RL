@@ -1,3 +1,5 @@
+# experiments/run_rl.py
+import argparse
 import csv
 import os
 import sys
@@ -11,8 +13,8 @@ from agents.diet_agent import DietAgent
 from env.diet_env import DietEnv
 
 
-def train_basic(episodes: int = 300):
-    env = DietEnv()
+def train_basic(episodes: int = 300, reward_beta: float = config.REWARD_BETA):
+    env = DietEnv(reward_beta=reward_beta)
     agent = DietAgent(
         state_dim=config.STATE_DIM,
         action_dim=config.ACTION_DIM,
@@ -59,7 +61,9 @@ def train_basic(episodes: int = 300):
 
 
 def save_eval_csv(env: DietEnv, agent: DietAgent, output_path: str):
-    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    parent_dir = os.path.dirname(output_path)
+    if parent_dir:
+        os.makedirs(parent_dir, exist_ok=True)
     state, _ = env.reset(seed=config.SEED)
     done = False
 
@@ -95,6 +99,17 @@ def save_eval_csv(env: DietEnv, agent: DietAgent, output_path: str):
     print(f"CSV 저장 완료: {output_path}")
 
 
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="단일 DQN 학습 및 평가 CSV 저장")
+    parser.add_argument("--episodes", type=int, default=300)
+    parser.add_argument("--beta", type=float, default=config.REWARD_BETA)
+    parser.add_argument("--output", type=str, default=config.RL_LOG_PATH)
+    args = parser.parse_args(argv)
+    trained_env, trained_agent = train_basic(
+        episodes=args.episodes, reward_beta=args.beta
+    )
+    save_eval_csv(trained_env, trained_agent, args.output)
+
+
 if __name__ == "__main__":
-    trained_env, trained_agent = train_basic(episodes=300)
-    save_eval_csv(trained_env, trained_agent, config.RL_LOG_PATH)
+    main()
