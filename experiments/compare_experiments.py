@@ -9,13 +9,16 @@
   3) 고정 식단, 대표 DQN, Double DQN의 기존 결과를 비교한다.
   4) Reward Beta 4개 조건의 학습 기록과 90일 평가 결과를 비교한다.
 
-최종 결합 실험은 아직 진행 전이므로, 결과 로그가 추가되면 별도로 반영한다.
+  5) 300에피소드 결합 실험의 beta=1, 5, 10 평가 결과를 비교한다.
+
+추가 실험만 실행: python -m experiments.compare_experiments --additional-only
 
 이 코드는 AI를 재학습하거나 원본 실험 CSV를 수정하지 않는다.
 CSV에는 학습 완료 후 90일간 평가한 결과가 저장되어 있다.
 학습 요약값은 B가 별도로 기록한 exp_log_comp.md에서 읽는다.
 """
 
+import argparse
 import csv
 import re
 from pathlib import Path
@@ -27,6 +30,7 @@ from matplotlib.figure import Figure
 from matplotlib import font_manager, rcParams
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.patches import Patch
+from matplotlib.lines import Line2D
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -974,9 +978,246 @@ def compare_reward_beta(beta_log_summary):
     return created
 
 
-def main():
-    """DQN 5개 → Double DQN → 기존 세 식단 비교 → Reward Beta 순서로 실행한다."""
+# 추가 결합 실험: 팀원 B의 300에피소드 최종 평가 CSV 파일명 규격.
+FINAL_BETA_VALUES = (1, 5, 10)
+FINAL_BETA_FILE_PATTERNS = {
+    "Fixed diet": "fixed_beta{beta}.csv",
+    "DQN (base)": "dqn_beta{beta}.csv",
+    "Double DQN": "double_dqn_beta{beta}.csv",
+}
+FINAL_ACTION_COLORS = ("#2f66c0", "#e3a04c", "#b0b0b0", "#9a56ba")
+
+
+def final_beta_label(name):
+    return "DQN" if name == "DQN (base)" else MAIN_LABELS[name]
+
+
+def plot_final_beta_comparison(experiments):
+    """동일 beta에서 세 식단의 BMR·보상·지방 감소·대사 적응을 비교한다."""
+    figure = create_figure(16, 9.5)
+    axes = figure.subplots(2, 3)
+    styles = {"Fixed diet": ("--", 2.0), "DQN (base)": ("-", 2.8),
+              "Double DQN": (":", 2.0)}
+    for axis, beta in zip(axes[0], FINAL_BETA_VALUES):
+        for name, experiment in experiments[beta].items():
+            rows = experiment["rows"]
+            linestyle, width = styles[name]
+            axis.plot([0] + [row["day"] for row in rows],
+                      [config.INIT_BMR] + [row["bmr"] for row in rows],
+                      color=MAIN_COLORS[name], linestyle=linestyle,
+                      linewidth=width, label=final_beta_label(name))
+        axis.set(title=f"보상 가중치 β={beta}: 기초대사량 변화",
+                 xlabel="경과 일수 (일)", ylabel="기초대사량 (kcal/일)",
+                 xlim=(0, config.SIMULATION_DAYS))
+        axis.grid(alpha=0.22)
+    # 같은 Y축 범위를 사용해 서로 다른 beta의 BMR 변화도 비교할 수 있게 한다.
+    low = min(axis.get_ylim()[0] for axis in axes[0])
+    high = max(axis.get_ylim()[1] for axis in axes[0])
+    for axis in axes[0]:
+        axis.set_ylim(low, high)
+
+    panels = [
+        ("total_reward", "90일 누적 보상", "누적 보상 (점수)"),
+        ("fat_loss", "90일 지방 감소량", "지방 감소량 (kg)"),
+        ("adaptation", "최종 추가 대사 적응량", "대사 적응량 (kcal/일)"),
+    ]
+    bar_width = 0.25
+    positions = list(range(len(FINAL_BETA_VALUES)))
+    for axis, (metric, title, unit) in zip(axes[1], panels):
+        all_values = []
+        for index, name in enumerate(FINAL_BETA_FILE_PATTERNS):
+            values = []
+            for beta in FINAL_BETA_VALUES:
+                experiment = experiments[beta][name]
+                value = (adaptation_series(experiment["rows"])[-1]
+                         if metric == "adaptation" else experiment["metrics"][metric])
+                values.append(value)
+            all_values.extend(values)
+            bars = axis.bar([p + (index - 1) * bar_width for p in positions],
+                            values, width=bar_width, color=MAIN_COLORS[name],
+                            label=final_beta_label(name))
+            axis.bar_label(bars, fmt="%.1f", padding=3, fontsize=8)
+        low, high = min(0, min(all_values)), max(0, max(all_values))
+        margin = max((high - low) * 0.17, 0.1)
+        axis.set_ylim(low - margin if low < 0 else 0, high + margin)
+        axis.axhline(0, color="#666666", linewidth=0.8)
+        axis.set_xticks(positions, [f"β={beta}" for beta in FINAL_BETA_VALUES])
+        axis.set(title=title, xlabel="보상 가중치 (β)", ylabel=unit)
+        axis.grid(axis="y", alpha=0.22)
+        axis.set_axisbelow(True)
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    figure.legend(handles, labels, loc="outside lower center", ncol=3)
+    figure.suptitle(
+        f"추가 실험: 고정 식단·DQN·Double DQN 비교 (강화학습 {DQN_TRAINING_EPISODES}에피소드)\n"
+        "※ 서로 다른 β의 보상은 직접 우열 비교 불가 / 동일한 BMR 곡선은 겹쳐 표시",
+        fontsize=13,
+    )
+    return save_figure(figure, "21_final_beta_comparison.png")
+
+
+def draw_policy_panel(axis, experiment, title):
+    """평가 CSV에 기록된 실제 행동별 배경과 하루 섭취량을 그린다."""
+    rows = experiment["rows"]
+    metrics = experiment["metrics"]
+    days = [row["day"] for row in rows]
+    intake = [row["intake_kcal"] for row in rows]
+    for row in rows:
+        axis.axvspan(row["day"] - 0.5, row["day"] + 0.5,
+                     color=FINAL_ACTION_COLORS[row["action"]], alpha=0.24,
+                     linewidth=0)
+    axis.stairs(intake, [days[0] - 0.5] + [day + 0.5 for day in days],
+                color="#1f2937", linewidth=1.8, baseline=None)
+    axis.axhline(config.INITIAL_TDEE + config.BASELINE_KCAL_DELTA,
+                 color="#666666", linewidth=1.1, linestyle="--")
+    counts = "/".join(str(count) for count in metrics["action_counts"])
+    axis.set(title=f"{title}\n보상: {metrics['total_reward']:.2f} | "
+                   f"지방 감소: {metrics['fat_loss']:.2f} kg | 행동 일수: {counts}",
+             xlabel="경과 일수 (일)", ylabel="섭취 칼로리 (kcal/일)",
+             xlim=(0.5, config.SIMULATION_DAYS + 0.5))
+    axis.grid(alpha=0.20)
+
+
+def finish_policy_figure(figure, axes, title, filename):
+    """행동 범례 순서와 Y축 범위를 통일한다."""
+    # 모든 행동의 가능한 섭취량 범위를 포함해 평탄한 정책도 같은 축으로 표시한다.
+    action_intakes = [config.INITIAL_TDEE + delta
+                      for delta in config.ACTION_KCAL_DELTA.values()]
+    low = min(min(action_intakes) - 100, *(axis.get_ylim()[0] for axis in axes.flat))
+    high = max(max(action_intakes) + 100, *(axis.get_ylim()[1] for axis in axes.flat))
+    for axis in axes.flat:
+        axis.set_ylim(low, high)
+    handles = [Patch(facecolor=FINAL_ACTION_COLORS[action], alpha=0.45,
+                     label=ACTION_LABELS[config.ACTION_NAMES[action]])
+               for action in range(config.ACTION_DIM)]
+    handles.extend([
+        Line2D([0], [0], color="#1f2937", label="하루 섭취 칼로리"),
+        Line2D([0], [0], color="#666666", linestyle="--", label="고정 식단 섭취량"),
+    ])
+    figure.legend(handles=handles, loc="outside lower center", ncol=3, fontsize=9)
+    figure.suptitle(title + "\n행동 일수 순서: 강한 감량 / 일반 감량 / 유지 / 리피드",
+                    fontsize=13)
+    return save_figure(figure, filename)
+
+
+def plot_final_beta_policies(experiments):
+    """각 beta의 300에피소드 학습 종료 정책을 비교한다(학습 중간 기록 아님)."""
+    figure = create_figure(16, 9)
+    axes = figure.subplots(2, 3)
+    for row_index, name in enumerate(("DQN (base)", "Double DQN")):
+        for col_index, beta in enumerate(FINAL_BETA_VALUES):
+            draw_policy_panel(axes[row_index, col_index], experiments[beta][name],
+                              f"{final_beta_label(name)} (β={beta})")
+    return finish_policy_figure(
+        figure, axes, f"추가 실험: {DQN_TRAINING_EPISODES}에피소드 학습 종료 후 식단 정책 비교",
+        "22_final_beta_action_intake.png",
+    )
+
+
+def plot_fat_adaptation_tradeoff(experiments):
+    """90일 지방 감소량과 최종 추가 대사 적응량의 상충관계를 비교한다."""
+    figure = create_figure(11.5, 7)
+    axis = figure.subplots()
+    # 실제 좌표는 이동하지 않고, 같은 모델의 동일 결과는 beta를 묶어 표시한다.
+    markers = {"Fixed diet": "s", "DQN (base)": "o", "Double DQN": "o"}
+    offsets = {"Fixed diet": (12, 12), "DQN (base)": (10, -17),
+               "Double DQN": (-12, 15)}
+    all_points = []
+    # Double DQN을 빈 원으로 먼저 그려 동일 좌표의 DQN을 구분한다.
+    for name in ("Double DQN", "Fixed diet", "DQN (base)"):
+        points = {}
+        for beta in FINAL_BETA_VALUES:
+            experiment = experiments[beta][name]
+            fat_loss = experiment["metrics"]["fat_loss"]
+            adaptation = adaptation_series(experiment["rows"])[-1]
+            points.setdefault((fat_loss, adaptation), []).append(beta)
+        all_points.extend(points)
+        color = MAIN_COLORS[name]
+        is_double = name == "Double DQN"
+        axis.scatter(
+            [point[0] for point in points], [point[1] for point in points],
+            marker=markers[name], s=200 if is_double else 75,
+            facecolors="none" if is_double else color, edgecolors=color,
+            linewidths=2 if is_double else 1, label=final_beta_label(name),
+            zorder=4 if is_double else 5,
+        )
+        for (fat_loss, adaptation), betas in points.items():
+            beta_label = "·".join(str(beta) for beta in betas)
+            dx, dy = offsets[name]
+            if name == "DQN (base)" and fat_loss == max(point[0] for point in points):
+                dx = -12
+            axis.annotate(
+                f"{final_beta_label(name)} β={beta_label}\n"
+                f"({fat_loss:.2f} kg, {adaptation:.1f} kcal/일)",
+                xy=(fat_loss, adaptation), xytext=(dx, dy),
+                textcoords="offset points", ha="left" if dx > 0 else "right",
+                va="bottom" if dy > 0 else "top", color=color, fontsize=10,
+            )
+    fat_values, adaptation_values = zip(*all_points)
+    fat_margin = max((max(fat_values) - min(fat_values)) * 0.23, 0.3)
+    adaptation_margin = max((max(adaptation_values) - min(adaptation_values)) * 0.25, 5)
+    axis.set(
+        xlabel="지방 감소량 (kg)", ylabel="최종 추가 대사 적응량 (kcal/일)",
+        xlim=(min(fat_values) - fat_margin, max(fat_values) + fat_margin),
+        ylim=(min(adaptation_values) - adaptation_margin,
+              max(adaptation_values) + adaptation_margin),
+    )
+    axis.grid(alpha=0.22)
+    axis.set_axisbelow(True)
+    handles, labels = axis.get_legend_handles_labels()
+    figure.legend([handles[i] for i in (1, 2, 0)],
+                  [labels[i] for i in (1, 2, 0)],
+                  loc="outside lower center", ncol=3)
+    figure.suptitle(
+        f"지방 감소와 대사 적응 사이의 상충관계 ({config.SIMULATION_DAYS}일 평가)\n"
+        "오른쪽 아래일수록 지방 감소량이 크고 추가 대사 적응량이 적음\n"
+        "동일 좌표는 겹쳐 표시하며, 같은 모델의 동일 결과는 β를 묶어 표기",
+        fontsize=13,
+    )
+    return save_figure(figure, "24_fat_adaptation_tradeoff.png")
+
+
+def compare_final_beta():
+    """5단계: B가 제공한 9개 CSV만 읽으며, merge 전에는 건너뛴다."""
+    filenames = [pattern.format(beta=beta) for beta in FINAL_BETA_VALUES
+                 for pattern in FINAL_BETA_FILE_PATTERNS.values()]
+    missing = [filename for filename in filenames if not (RESULTS_DIR / filename).is_file()]
+    if missing:
+        print("추가 결합 실험 생략: 누락 CSV - " + ", ".join(missing))
+        return []
+    experiments = {
+        beta: {name: load_csv(pattern.format(beta=beta))
+               for name, pattern in FINAL_BETA_FILE_PATTERNS.items()}
+        for beta in FINAL_BETA_VALUES
+    }
+    created = [plot_final_beta_comparison(experiments), plot_final_beta_policies(experiments)]
+    created.append(write_summary(
+        "23_final_beta_summary.csv",
+        ["reward_beta", "training_episodes", *SUMMARY_HEADER, "final_adaptation_kcal_day"],
+        [[beta, 0 if name == "Fixed diet" else DQN_TRAINING_EPISODES,
+          *summary_values(name, experiment, show_actions=name != "Fixed diet"),
+          round(adaptation_series(experiment["rows"])[-1], 3)]
+         for beta, group in experiments.items() for name, experiment in group.items()],
+    ))
+    created.append(plot_fat_adaptation_tradeoff(experiments))
+    return created
+
+
+def main(argv=None):
+    """기존 실험과 추가 결합 실험을 순서대로 실행한다."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--additional-only", action="store_true",
+                        help="기존 그래프를 다시 생성하지 않고 추가 실험만 시각화")
+    args = parser.parse_args(argv)
     configure_korean_font()
+    if args.additional_only:
+        try:
+            OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+            created = compare_final_beta()
+        except (OSError, ValueError) as error:
+            raise SystemExit(f"그래프 생성 실패: {error}") from error
+        for path in created:
+            print(f"  {path.name}")
+        return
     try:
         # 필요한 실험 CSV를 확인하되 기존 CSV나 학습 코드는 수정하지 않는다.
         required_files = set(MAIN_EXPERIMENTS.values())
@@ -989,26 +1230,28 @@ def main():
         dqn_log_summary, beta_log_summary = read_training_summaries()
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-        print("[1/4] DQN 하이퍼파라미터 5개 및 학습 기록 비교")
+        print("[1/5] DQN 하이퍼파라미터 5개 및 학습 기록 비교")
         dqn_files = compare_dqn_settings() + compare_dqn_training_logs(dqn_log_summary)
-        print("[2/4] Double DQN 단독 분석")
+        print("[2/5] Double DQN 단독 분석")
         double_files = compare_double_dqn()
-        print("[3/4] 고정 식단 / 기본 DQN / Double DQN 기존 결과 비교")
+        print("[3/5] 고정 식단 / 기본 DQN / Double DQN 기존 결과 비교")
         diet_files = compare_three_diets()
-        print("[4/4] Reward Beta 4개 실험 및 학습 기록 비교")
+        print("[4/5] Reward Beta 4개 실험 및 학습 기록 비교")
         beta_files = compare_reward_beta(beta_log_summary)
+        print("[5/5] 300에피소드 결합 실험: 보상 가중치 1, 5, 10")
+        final_files = compare_final_beta()
     except (OSError, ValueError) as error:
         raise SystemExit(f"그래프 생성 실패: {error}") from error
 
     print("\n생성된 파일 (docs/analysis):")
-    for path in dqn_files + double_files + diet_files + beta_files:
+    for path in dqn_files + double_files + diet_files + beta_files + final_files:
         print(f"  {path.name}")
     print("\n안내: Epsilon 곡선은 학습 설정으로 계산한 값입니다.")
     print("학습 평균 보상/Loss는 exp_log_comp.md의 최근 50에피소드 기록을 읽었습니다.")
     print("그 외 그래프는 저장된 90일 평가 CSV를 사용했습니다.")
     print("Reward Beta별 보상은 보상 함수가 달라 수치만으로 직접 우열을 비교할 수 없습니다.")
     print("원본 CSV 및 팀원 A/B의 실험 코드는 수정하지 않았습니다.")
-    print("DQN과 Double DQN의 학습 에피소드 수는 서로 다릅니다.")
+    print("기존 세 식단 비교의 DQN과 Double DQN 학습 에피소드 수는 서로 다릅니다. 추가 결합 실험의 두 모델은 300에피소드 설정입니다.")
 
 
 if __name__ == "__main__":
