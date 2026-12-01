@@ -8,7 +8,7 @@ import torch.optim as optim
 
 
 class QNetwork(nn.Module):
-    """상태를 입력받아 행동별 가치를 출력하는 기본 신경망."""
+    """상태를 입력받아 행동별 가치를 출력하는 신경망."""
 
     def __init__(self, state_dim: int, action_dim: int, hidden_dim: int = 64):
         super().__init__()
@@ -25,19 +25,12 @@ class QNetwork(nn.Module):
 
 
 class ReplayBuffer:
-    """과거 경험을 저장하고 무작위로 꺼내는 버퍼."""
+    """경험을 저장하고 무작위로 꺼내는 버퍼."""
 
     def __init__(self, capacity: int = 10000):
         self.buffer = deque(maxlen=capacity)
 
-    def push(
-        self,
-        state: np.ndarray,
-        action: int,
-        reward: float,
-        next_state: np.ndarray,
-        done: bool,
-    ):
+    def push(self, state, action, reward, next_state, done):
         self.buffer.append((state, action, reward, next_state, done))
 
     def sample(self, batch_size: int):
@@ -55,8 +48,8 @@ class ReplayBuffer:
         return len(self.buffer)
 
 
-class DietAgent:
-    """팀원 A 환경에 연결해 기초 학습을 진행하는 에이전트."""
+class DQNAgent:
+    """기본 DQN 에이전트."""
 
     def __init__(
         self,
@@ -80,7 +73,6 @@ class DietAgent:
         torch.manual_seed(seed)
 
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
         self.q_net = QNetwork(state_dim, action_dim).to(self.device)
         self.target_net = QNetwork(state_dim, action_dim).to(self.device)
         self.target_net.load_state_dict(self.q_net.state_dict())
@@ -93,32 +85,22 @@ class DietAgent:
     def select_action(self, state: np.ndarray, epsilon: float) -> int:
         if random.random() < epsilon:
             return random.randrange(self.action_dim)
-
-        state_tensor = torch.as_tensor(
-            state, dtype=torch.float32, device=self.device
-        ).unsqueeze(0)
+        state_t = torch.as_tensor(state, dtype=torch.float32, device=self.device).unsqueeze(0)
         with torch.no_grad():
-            q_values = self.q_net(state_tensor)
+            q_values = self.q_net(state_t)
         return int(torch.argmax(q_values, dim=1).item())
 
-    def store_transition(
-        self,
-        state: np.ndarray,
-        action: int,
-        reward: float,
-        next_state: np.ndarray,
-        done: bool,
-    ):
+    def store_transition(self, state, action, reward, next_state, done):
         self.memory.push(state, action, reward, next_state, done)
+
+    def _compute_next_q(self, next_states_t: torch.Tensor) -> torch.Tensor:
+        return self.target_net(next_states_t).max(dim=1, keepdim=True)[0]
 
     def train_step(self):
         if len(self.memory) < self.batch_size:
             return None
 
-        states, actions, rewards, next_states, dones = self.memory.sample(
-            self.batch_size
-        )
-
+        states, actions, rewards, next_states, dones = self.memory.sample(self.batch_size)
         states_t = torch.as_tensor(states, dtype=torch.float32, device=self.device)
         actions_t = torch.as_tensor(actions, dtype=torch.int64, device=self.device).unsqueeze(1)
         rewards_t = torch.as_tensor(rewards, dtype=torch.float32, device=self.device).unsqueeze(1)
@@ -126,13 +108,11 @@ class DietAgent:
         dones_t = torch.as_tensor(dones, dtype=torch.float32, device=self.device).unsqueeze(1)
 
         current_q = self.q_net(states_t).gather(1, actions_t)
-
         with torch.no_grad():
-            max_next_q = self.target_net(next_states_t).max(dim=1, keepdim=True)[0]
-            target_q = rewards_t + self.gamma * max_next_q * (1.0 - dones_t)
+            next_q = self._compute_next_q(next_states_t)
+            target_q = rewards_t + self.gamma * next_q * (1.0 - dones_t)
 
         loss = self.loss_fn(current_q, target_q)
-
         self.optimizer.zero_grad()
         loss.backward()
         self.optimizer.step()
@@ -142,3 +122,11 @@ class DietAgent:
             self.target_net.load_state_dict(self.q_net.state_dict())
 
         return float(loss.item())
+
+
+class DoubleDQNAgent(DQNAgent):
+    """더블 DQN 에이전트."""
+
+    def _compute_next_q(self, next_states_t: torch.Tensor) -> torch.Tensor:
+        next_actions = self.q_net(next_states_t).argmax(dim=1, keepdim=True)
+        return self.target_net(next_states_t).gather(1, next_actions)
