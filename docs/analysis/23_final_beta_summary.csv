@@ -1,0 +1,10 @@
+reward_beta,training_episodes,experiment,source_csv,final_weight_kg,weight_loss_kg,final_lean_mass_kg,lean_loss_kg,final_fat_mass_kg,fat_loss_kg,final_bmr_kcal_day,bmr_decrease_kcal_day,total_intake_kcal,total_reward,action_0_days,action_1_days,action_2_days,action_3_days,final_adaptation_kcal_day
+1,0,Fixed diet,fixed_beta1.csv,74.54,5.46,58.24,1.76,16.3,3.7,1565.4,100.6,169416.0,32.762,,,,,62.584
+1,300,DQN (base),dqn_beta1.csv,71.51,8.49,57.27,2.73,14.24,5.76,1509.6,156.4,146943.0,47.306,90,0,0,0,97.432
+1,300,Double DQN,double_dqn_beta1.csv,71.51,8.49,57.27,2.73,14.24,5.76,1509.6,156.4,146943.0,47.306,90,0,0,0,97.432
+5,0,Fixed diet,fixed_beta5.csv,74.54,5.46,58.24,1.76,16.3,3.7,1565.4,100.6,169416.0,15.864,,,,,62.584
+5,300,DQN (base),dqn_beta5.csv,72.3,7.7,57.52,2.48,14.78,5.22,1537.3,128.7,152306.6,8.056,67,23,0,0,75.132
+5,300,Double DQN,double_dqn_beta5.csv,71.51,8.49,57.27,2.73,14.24,5.76,1509.6,156.4,146943.0,6.436,90,0,0,0,97.432
+10,0,Fixed diet,fixed_beta10.csv,74.54,5.46,58.24,1.76,16.3,3.7,1565.4,100.6,169416.0,-5.26,,,,,62.584
+10,300,DQN (base),dqn_beta10.csv,75.51,4.49,58.55,1.45,16.96,3.04,1588.0,78.0,176796.6,6.866,46,4,36,4,46.68
+10,300,Double DQN,double_dqn_beta10.csv,71.51,8.49,57.27,2.73,14.24,5.76,1509.6,156.4,146943.0,-44.648,90,0,0,0,97.432
